@@ -26,6 +26,26 @@ document.addEventListener("DOMContentLoaded", () => {
         });
     }
 
+    let popTimeoutIds = [];
+
+    // Staggered one-shot reveals (slide 5's node/label/line pop-in) are driven here
+    // instead of via CSS animation-delay: delay-based keyframes don't reliably restart
+    // when re-entering a slide, since their timeline runs from page load, not from
+    // slide activation. Explicit timers scoped to this reset are deterministic.
+    function restartPopReveal(slide) {
+        popTimeoutIds.forEach(id => clearTimeout(id));
+        popTimeoutIds = [];
+        const popEls = Array.from(slide.querySelectorAll("[data-pop-delay]"));
+        popEls.forEach(el => {
+            el.classList.remove("is-popped");
+            void el.offsetWidth;
+        });
+        popEls.forEach(el => {
+            const delay = (parseFloat(el.dataset.popDelay) || 0) * 1000;
+            popTimeoutIds.push(setTimeout(() => el.classList.add("is-popped"), delay));
+        });
+    }
+
     function substepCount(slide) {
         return parseInt(slide.dataset.substeps || "0", 10);
     }
@@ -33,7 +53,8 @@ document.addEventListener("DOMContentLoaded", () => {
     function applySubstep(slide) {
         slide.querySelectorAll("[data-substep]").forEach(el => {
             const at = parseInt(el.dataset.substep, 10);
-            el.classList.toggle("is-revealed", at <= substep);
+            const until = el.dataset.substepExit !== undefined ? parseInt(el.dataset.substepExit, 10) : Infinity;
+            el.classList.toggle("is-revealed", at <= substep && substep < until);
         });
     }
 
@@ -42,6 +63,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const activeSlide = slides[current];
         applySubstep(activeSlide);
         restartLoopAnimations(activeSlide);
+        restartPopReveal(activeSlide);
         if (progress) progress.style.width = `${((current + 1) / total) * 100}%`;
         if (counter) counter.textContent = `${current + 1} / ${total}`;
         if (partTag) partTag.textContent = activeSlide.dataset.part || "";

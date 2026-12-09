@@ -13,6 +13,7 @@
     --color-finance: #10B981;
     --color-calculators: #EF4444;
     --color-events: #EC4899;
+    --color-crimson: #DC143C;
 }
 
 /* Glassmorphism cards, used for nav, content panels and interactive tiles */
@@ -348,7 +349,7 @@
     top: 0;
     left: 0;
     height: 3px;
-    background: var(--color-finance);
+    background: var(--deck-accent, var(--color-finance));
     transition: width .4s cubic-bezier(.16,1,.3,1);
     z-index: 20;
 }
